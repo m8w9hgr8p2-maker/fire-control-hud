@@ -1,0 +1,122 @@
+<details>
+<summary><strong>📄 CLICK TO EXPAND CODE</strong></summary>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fire Control HUD Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: black;
+    overflow: hidden;
+    touch-action: none;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+</head>
+<body>
+<canvas id="hud"></canvas>
+
+<script>
+const canvas = document.getElementById("hud");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+let mouseX = canvas.width / 2;
+let mouseY = canvas.height / 2;
+
+let uncertaintyX = 60;
+let uncertaintyY = 40;
+let confidence = 0.85;
+
+canvas.addEventListener("mousemove", e => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+});
+
+canvas.addEventListener("touchmove", e => {
+  e.preventDefault();
+  mouseX = e.touches[0].clientX;
+  mouseY = e.touches[0].clientY;
+}, { passive: false });
+
+function drawReticle() {
+  ctx.strokeStyle = "rgba(255,255,255,0.5)";
+  ctx.lineWidth = 1;
+
+  ctx.beginPath();
+  ctx.moveTo(mouseX - 100, mouseY);
+  ctx.lineTo(mouseX + 100, mouseY);
+  ctx.moveTo(mouseX, mouseY - 100);
+  ctx.lineTo(mouseX, mouseY + 100);
+  ctx.stroke();
+}
+
+function drawEllipse() {
+  let color = confidence > 0.75 ? "rgba(0,255,0,0.3)" :
+              confidence > 0.4 ? "rgba(255,255,0,0.3)" :
+              "rgba(255,0,0,0.3)";
+
+  ctx.beginPath();
+  ctx.ellipse(mouseX, mouseY, uncertaintyX, uncertaintyY, 0, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function drawPOI() {
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(mouseX - 8, mouseY - 8);
+  ctx.lineTo(mouseX + 8, mouseY + 8);
+  ctx.moveTo(mouseX + 8, mouseY - 8);
+  ctx.lineTo(mouseX - 8, mouseY + 8);
+  ctx.stroke();
+}
+
+function updateModel() {
+  uncertaintyX = 40 + Math.abs(Math.sin(Date.now() * 0.001)) * 80;
+  uncertaintyY = 30 + Math.abs(Math.cos(Date.now() * 0.0013)) * 60;
+  confidence = 1 - ((uncertaintyX + uncertaintyY) / 300);
+}
+
+function loop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  updateModel();
+
+  if (confidence < 0.2) {
+    ctx.fillStyle = "red";
+    ctx.beginPath();
+    ctx.arc(mouseX, mouseY, 6, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (confidence > 0.9) {
+    ctx.fillStyle = "lime";
+    ctx.beginPath();
+    ctx.arc(mouseX, mouseY, 4, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    drawEllipse();
+    drawPOI();
+  }
+
+  drawReticle();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
+</details>
